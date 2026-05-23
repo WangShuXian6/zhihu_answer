@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "知乎回答 Markdown 导出器",
+  "description": "将知乎问题页的回答导出为 Markdown 文件。",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "scripting", "downloads", "storage", "tabs"],
+  "host_permissions": ["https://www.zhihu.com/*"],
+  "action": {
+    "default_title": "导出知乎回答",
+    "default_popup": "popup.html"
+  },
+  "options_page": "exporter.html"
+}

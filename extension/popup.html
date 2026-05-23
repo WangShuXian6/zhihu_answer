@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>知乎导出</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup__header">
+        <div class="mark">知</div>
+        <div>
+          <h1>知乎导出</h1>
+          <p>问题回答转 Markdown</p>
+        </div>
+      </header>
+
+      <label class="field">
+        <span>问题或回答链接</span>
+        <textarea id="targetUrl" rows="3" placeholder="https://www.zhihu.com/question/.../answer/..."></textarea>
+      </label>
+
+      <div class="actions">
+        <button id="startBtn" class="button button--primary" type="button">开始导出</button>
+        <button id="openBtn" class="button" type="button">打开工作台</button>
+      </div>
+
+      <p id="hint" class="hint" aria-live="polite"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

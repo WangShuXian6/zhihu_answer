@@ -1,0 +1,102 @@
+name: Release Chrome Extension
+
+on:
+  push:
+    tags:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package extension
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate manifest
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+
+          if (manifest.manifest_version !== 3) {
+            throw new Error(`Expected manifest_version 3, got ${manifest.manifest_version}`);
+          }
+
+          if (!manifest.name || !manifest.version) {
+            throw new Error('manifest.json must include name and version');
+          }
+
+          console.log(`${manifest.name} ${manifest.version}`);
+          NODE
+
+      - name: Prepare package metadata
+        id: package-meta
+        shell: bash
+        run: |
+          EXTENSION_VERSION="$(node -p "require('./extension/manifest.json').version")"
+          REF_NAME="${GITHUB_REF_NAME:-manual}"
+          SAFE_REF_NAME="$(printf '%s' "$REF_NAME" | sed 's#[/[:space:]]#-#g')"
+          PACKAGE_NAME="zhihu-markdown-exporter-${SAFE_REF_NAME}.zip"
+
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            TAG_VERSION="${REF_NAME#v}"
+            if [[ "$TAG_VERSION" =~ ^[0-9]+(\.[0-9]+){1,3}$ && "$TAG_VERSION" != "$EXTENSION_VERSION" ]]; then
+              echo "::error::Tag version ($TAG_VERSION) does not match extension manifest version ($EXTENSION_VERSION)."
+              exit 1
+            fi
+          fi
+
+          echo "extension_version=$EXTENSION_VERSION" >> "$GITHUB_OUTPUT"
+          echo "package_name=$PACKAGE_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Package Chrome Web Store zip
+        shell: bash
+        run: |
+          mkdir -p dist
+          (
+            cd extension
+            zip -r "../dist/${{ steps.package-meta.outputs.package_name }}" . \
+              -x "README.md" \
+              -x "*.map" \
+              -x ".DS_Store" \
+              -x "Thumbs.db"
+          )
+
+      - name: Verify package layout
+        shell: bash
+        run: |
+          unzip -l "dist/${{ steps.package-meta.outputs.package_name }}"
+          test "$(unzip -Z1 "dist/${{ steps.package-meta.outputs.package_name }}" | grep -c '^manifest.json$')" -eq 1
+          test "$(unzip -Z1 "dist/${{ steps.package-meta.outputs.package_name }}" | grep -c '^extension/')" -eq 0
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-web-store-package
+          path: dist/${{ steps.package-meta.outputs.package_name }}
+          if-no-files-found: error
+
+      - name: Publish GitHub release asset
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_NAME: ${{ steps.package-meta.outputs.package_name }}
+          EXTENSION_VERSION: ${{ steps.package-meta.outputs.extension_version }}
+        run: |
+          NOTES="Chrome Web Store upload package for extension version ${EXTENSION_VERSION}."
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "dist/${PACKAGE_NAME}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/${PACKAGE_NAME}" \
+              --title "$GITHUB_REF_NAME" \
+              --notes "$NOTES"
+          fi

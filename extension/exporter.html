@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>知乎回答 Markdown 导出器</title>
+    <link rel="stylesheet" href="exporter.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero__copy">
+          <h1>知乎回答 Markdown 导出器</h1>
+          <p>在已登录的知乎浏览器会话中采集问题回答，并保存为单个 Markdown 文件。</p>
+        </div>
+        <div class="hero__status" aria-live="polite">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">待开始</span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form id="exportForm" class="panel">
+          <label class="field field--wide">
+            <span>问题或回答链接</span>
+            <input id="targetUrl" type="url" placeholder="https://www.zhihu.com/question/2018074131757809912/answer/2019142054312199103" required>
+          </label>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>回答排序</span>
+              <select id="sortBy">
+                <option value="default">默认排序</option>
+                <option value="created">时间排序</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>最多回答数</span>
+              <input id="maxAnswers" type="number" min="0" step="1" value="0">
+            </label>
+
+            <label class="field">
+              <span>分页间隔</span>
+              <select id="delayMs">
+                <option value="800">0.8 秒</option>
+                <option value="1200" selected>1.2 秒</option>
+                <option value="1800">1.8 秒</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="toggle">
+            <input id="useDomFallback" type="checkbox" checked>
+            <span>接口不可用时滚动页面兜底采集</span>
+          </label>
+
+          <div class="actions">
+            <button id="startBtn" class="button button--primary" type="submit">导出 Markdown</button>
+            <button id="clearBtn" class="button" type="button">清空日志</button>
+          </div>
+        </form>
+
+        <aside class="panel panel--log">
+          <div class="meter">
+            <div class="meter__row">
+              <span>已采集</span>
+              <strong id="answerCount">0</strong>
+            </div>
+            <div class="meter__bar" aria-hidden="true">
+              <div id="meterFill"></div>
+            </div>
+          </div>
+          <div id="log" class="log" aria-live="polite"></div>
+        </aside>
+      </section>
+    </main>
+    <script src="exporter.js"></script>
+  </body>
+</html>
